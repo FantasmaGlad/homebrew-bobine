@@ -29,13 +29,13 @@ def cask(sums_text: str, tag: str) -> str:
   version "{version}"
   sha256 "{digest}"
 
-  url "https://github.com/FantasmaGlad/Bobine/releases/download/V#{{version}}/Bobine-#{{version}}.dmg"
+  url "https://packages.bobine.fit/dl/homebrew/V#{{version}}/Bobine-#{{version}}.dmg"
   name "Bobine"
   desc "Offline-first video playout for gyms and studios"
   homepage "https://bobine.fit"
 
   livecheck do
-    url :url
+    url "https://github.com/FantasmaGlad/Bobine/releases"
     strategy :github_latest
   end
 
