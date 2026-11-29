@@ -1,6 +1,6 @@
 cask "bobine" do
-  version "5.2.2"
-  sha256 "e27b9db5227c2e510fc93279e49faca3e05798ba62246d910845e56c47fabc40"
+  version "6.0.0"
+  sha256 "25ab8c6848d35065765f7162480c1c982b3ccca58d84e9b4351980ea7a17e750"
 
   url "https://packages.bobine.fit/dl/homebrew/V#{version}/Bobine-#{version}.dmg"
   name "Bobine"
