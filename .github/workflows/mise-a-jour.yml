@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: mise-a-jour-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   cask:
