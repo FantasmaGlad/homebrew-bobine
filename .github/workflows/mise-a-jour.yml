@@ -33,9 +33,17 @@ jobs:
         id: reprendre
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_KEY: B77D96D72F84F36ACAA3F8729CBF497D829EE15A
         run: |
           tag=$(gh release view --repo FantasmaGlad/Bobine --json tagName --jq .tagName)
-          gh release download "$tag" --repo FantasmaGlad/Bobine --pattern SHA256SUMS --dir "$RUNNER_TEMP" --clobber
+          gh release download "$tag" --repo FantasmaGlad/Bobine --pattern SHA256SUMS --pattern SHA256SUMS.asc --dir "$RUNNER_TEMP" --clobber
+          gh api -H "Accept: application/vnd.github.raw" \
+            repos/FantasmaGlad/Bobine/contents/packaging/linux/keyring/bobine.asc > "$RUNNER_TEMP/bobine.asc"
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          gpg --batch --quiet --import "$RUNNER_TEMP/bobine.asc"
+          gpg --batch --status-fd 1 --verify "$RUNNER_TEMP/SHA256SUMS.asc" "$RUNNER_TEMP/SHA256SUMS" 2>/dev/null \
+            | grep -q "^\[GNUPG:\] VALIDSIG .* $RELEASE_KEY\$"
           python3 scripts/cask.py "$RUNNER_TEMP/SHA256SUMS" "$tag" > Casks/bobine.rb
           echo "version=${tag#V}" >> "$GITHUB_OUTPUT"
           if git status --porcelain | grep -q .; then echo "change=true" >> "$GITHUB_OUTPUT"; fi
