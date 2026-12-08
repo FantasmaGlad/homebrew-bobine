@@ -12,19 +12,23 @@ def cask(sums_text: str, tag: str) -> str:
     if not re.fullmatch(r"V\d+\.\d+\.\d+", tag):
         raise SystemExit(f"tag Stable attendu (Vx.y.z) : {tag}")
     version = tag[1:]
-    name = f"Bobine-{version}.dmg"
-    digest = None
+    digests = {name: None for name in (f"Bobine-{version}.dmg", f"Bobine-Intel-{version}.dmg")}
     for line in sums_text.splitlines():
         match = re.fullmatch(r"([0-9a-fA-F]{64}) [ *](\S+)", line.strip())
-        if match and match.group(2) == name:
-            digest = match.group(1).lower()
-    if digest is None:
-        raise SystemExit(f"{name} absent de SHA256SUMS")
+        if match and match.group(2) in digests:
+            digests[match.group(2)] = match.group(1).lower()
+    missing = [name for name, digest in digests.items() if digest is None]
+    if missing:
+        raise SystemExit(f"{', '.join(missing)} absent de SHA256SUMS")
+    arm, intel = digests.values()
     return f'''cask "bobine" do
-  version "{version}"
-  sha256 "{digest}"
+  arch arm: "", intel: "-Intel"
 
-  url "https://packages.bobine.fit/dl/homebrew/V#{{version}}/Bobine-#{{version}}.dmg"
+  version "{version}"
+  sha256 arm:   "{arm}",
+         intel: "{intel}"
+
+  url "https://packages.bobine.fit/dl/homebrew/V#{{version}}/Bobine#{{arch}}-#{{version}}.dmg"
   name "Bobine"
   desc "Offline-first video playout for gyms and studios"
   homepage "https://bobine.fit"
@@ -33,8 +37,6 @@ def cask(sums_text: str, tag: str) -> str:
     url "https://github.com/FantasmaGlad/Bobine/releases"
     strategy :github_latest
   end
-
-  depends_on arch: :arm64
 
   app "Bobine.app"
   binary "#{{appdir}}/Bobine.app/Contents/MacOS/BobineTray", target: "bobine"
