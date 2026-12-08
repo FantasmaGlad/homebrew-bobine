@@ -20,11 +20,6 @@ def cask(sums_text: str, tag: str) -> str:
             digest = match.group(1).lower()
     if digest is None:
         raise SystemExit(f"{name} absent de SHA256SUMS")
-    major, minor, _ = (int(part) for part in version.split("."))
-    command = (
-        '\n  binary "#{appdir}/Bobine.app/Contents/MacOS/BobineTray", target: "bobine"'
-        if (major, minor) >= (5, 1) else ""
-    )
     return f'''cask "bobine" do
   version "{version}"
   sha256 "{digest}"
@@ -41,7 +36,8 @@ def cask(sums_text: str, tag: str) -> str:
 
   depends_on arch: :arm64
 
-  app "Bobine.app"{command}
+  app "Bobine.app"
+  binary "#{{appdir}}/Bobine.app/Contents/MacOS/BobineTray", target: "bobine"
 end
 '''
 
