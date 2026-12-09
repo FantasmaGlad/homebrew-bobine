@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FantasmaGlad/homebrew-bobine/actions/workflows/mise-a-jour.yml"><img src="https://github.com/FantasmaGlad/homebrew-bobine/actions/workflows/mise-a-jour.yml/badge.svg?branch=main" alt="Casks"></a>
+  <a href="https://github.com/FantasmaGlad/homebrew-bobine/actions/workflows/update.yml"><img src="https://github.com/FantasmaGlad/homebrew-bobine/actions/workflows/update.yml/badge.svg?branch=main" alt="Casks"></a>
 </p>
 
 ## Install
