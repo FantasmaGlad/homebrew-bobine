@@ -1,4 +1,4 @@
-name: mise-a-jour
+name: Update
 
 on:
   schedule:
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mise-a-jour-${{ github.ref }}
+  group: update-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -22,16 +22,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      change: ${{ steps.reprendre.outputs.change }}
-      version: ${{ steps.reprendre.outputs.version }}
+      change: ${{ steps.release.outputs.change }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Tests du générateur
+      - name: Generator tests
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -q
-      - name: Reprendre la release Stable
-        id: reprendre
+      - name: Read the Stable release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_KEY: B77D96D72F84F36ACAA3F8729CBF497D829EE15A
@@ -54,7 +54,7 @@ jobs:
           path: Casks/
           retention-days: 1
 
-  essai:
+  install:
     needs: cask
     if: needs.cask.outputs.change == 'true' || github.event_name != 'schedule'
     strategy:
@@ -68,18 +68,18 @@ jobs:
         with:
           name: cask
           path: cask
-      - name: Installer le cask
+      - name: Install the cask
         run: |
-          brew tap-new --no-git essai/bobine
-          mkdir -p "$(brew --repository essai/bobine)/Casks"
-          cp cask/bobine.rb "$(brew --repository essai/bobine)/Casks/"
-          brew install --cask essai/bobine/bobine
+          brew tap-new --no-git trial/bobine
+          mkdir -p "$(brew --repository trial/bobine)/Casks"
+          cp cask/bobine.rb "$(brew --repository trial/bobine)/Casks/"
+          brew install --cask trial/bobine/bobine
           test -d /Applications/Bobine.app
           bobine --version | grep '^bobine '
           brew uninstall --cask bobine
 
-  publication:
-    needs: [cask, essai]
+  publish:
+    needs: [cask, install]
     if: needs.cask.outputs.change == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -93,7 +93,7 @@ jobs:
         with:
           name: cask
           path: Casks
-      - name: Publier
+      - name: Publish
         env:
           VERSION: ${{ needs.cask.outputs.version }}
           GH_TOKEN: ${{ github.token }}
@@ -150,7 +150,7 @@ jobs:
           category: /language:${{ matrix.language }}
 
   prune:
-    needs: [cask, essai, publication]
+    needs: [cask, install, publish]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
