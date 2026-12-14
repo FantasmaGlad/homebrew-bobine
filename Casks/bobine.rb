@@ -1,9 +1,9 @@
 cask "bobine" do
   arch arm: "", intel: "-Intel"
 
-  version "7.0.0"
-  sha256 arm:   "6ff6674bd7d241eb6b87e49a16de03c28e416a5ae43263ffda0c09cd22efc241",
-         intel: "62acedcd7589142165a9624a399c8525d722b343ef78a2985445d86df7258dc8"
+  version "7.1.0"
+  sha256 arm:   "4aac5d3768857a87925138484272c81a5f910e43ac20e818089cc8da5ef9fef4",
+         intel: "09d81d66b197a5ef9daf1d1978e8a29ffa942a9b24f696a9d623b9ca041a0a3e"
 
   url "https://packages.bobine.fit/dl/homebrew/V#{version}/Bobine#{arch}-#{version}.dmg"
   name "Bobine"
