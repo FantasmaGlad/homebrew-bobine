@@ -6,22 +6,60 @@ on:
     - cron: "41 4 * * 2"
   workflow_dispatch:
   pull_request:
-    paths:
-      - "Casks/**"
-      - "scripts/**"
-      - ".github/**"
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: update-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  cask:
+  scope:
+    name: Scope
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+      workflows: ${{ steps.scope.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          set -euo pipefail
+          case "${GITHUB_EVENT_NAME}" in
+            pull_request)
+              changed=$(git diff --name-only "$BASE" HEAD)
+              code=false
+              workflows=false
+              if grep -qE '^(Casks|scripts|\.github)/' <<< "$changed"; then code=true; fi
+              if grep -q '^\.github/' <<< "$changed"; then workflows=true; fi
+              ;;
+            schedule)
+              code=true
+              workflows=false
+              if [ "$SCHEDULE" = "41 4 * * 2" ]; then workflows=true; fi
+              ;;
+            *)
+              code=true
+              workflows=true
+              ;;
+          esac
+          printf 'code=%s\nworkflows=%s\n' "$code" "$workflows" >> "$GITHUB_OUTPUT"
+
+  cask:
+    name: Generate the cask from the signed release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       change: ${{ steps.release.outputs.change }}
       version: ${{ steps.release.outputs.version }}
@@ -56,14 +94,16 @@ jobs:
           retention-days: 1
 
   install:
-    needs: cask
-    if: needs.cask.outputs.change == 'true' || github.event_name != 'schedule'
+    name: Install the cask (${{ matrix.os }})
+    needs: [scope, cask]
+    if: needs.cask.outputs.change == 'true' || (github.event_name != 'schedule' && needs.scope.outputs.code == 'true')
     strategy:
       fail-fast: false
       matrix:
         os: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    permissions: {}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -80,12 +120,13 @@ jobs:
           brew uninstall --cask bobine
 
   publish:
+    name: Publish the cask on main
     needs: [cask, install]
-    if: needs.cask.outputs.change == 'true' && github.event_name != 'pull_request'
+    if: needs.cask.outputs.change == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: write
+      contents: write # push the generated cask to main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,9 +151,12 @@ jobs:
 
   workflow-checks:
     name: Workflow checks (actionlint, zizmor)
-    if: github.event_name != 'schedule' || github.event.schedule == '41 4 * * 2'
+    needs: [scope]
+    if: needs.scope.outputs.workflows == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,16 +168,17 @@ jobs:
       - name: zizmor
         env:
           GH_TOKEN: ${{ github.token }}
-        run: zizmor --format plain .
+        run: zizmor --persona auditor --format plain .
 
   codeql:
     name: CodeQL (${{ matrix.language }})
-    if: github.event_name != 'schedule' || github.event.schedule == '41 4 * * 2'
+    needs: [scope]
+    if: needs.scope.outputs.workflows == 'true' || (github.event_name == 'pull_request' && needs.scope.outputs.code == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
-      security-events: write
+      security-events: write # upload the CodeQL results
     strategy:
       fail-fast: false
       matrix:
@@ -146,17 +191,59 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
+          queries: security-and-quality
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
 
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [scope, cask, install, workflow-checks, codeql]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every applicable check is green
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          CASK: ${{ needs.cask.result }}
+          INSTALL: ${{ needs.install.result }}
+          WORKFLOWS: ${{ needs.workflow-checks.result }}
+          CODEQL: ${{ needs.codeql.result }}
+          CHANGE: ${{ needs.cask.outputs.change }}
+          CODE_SCOPE: ${{ needs.scope.outputs.code }}
+          WORKFLOWS_SCOPE: ${{ needs.scope.outputs.workflows }}
+        run: |
+          set -eu
+          fail=0
+          check() {
+            if [ "$2" = success ] || { [ "$2" = skipped ] && [ "$3" = false ]; }; then
+              echo "$1: $2"
+            else
+              echo "::error::$1: $2"
+              fail=1
+            fi
+          }
+          install=false
+          if [ "$CHANGE" = true ] || { [ "$GITHUB_EVENT_NAME" != schedule ] && [ "$CODE_SCOPE" = true ]; }; then install=true; fi
+          codeql=$WORKFLOWS_SCOPE
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$CODE_SCOPE" = true ]; then codeql=true; fi
+          check scope "$SCOPE" true
+          check cask "$CASK" true
+          check install "$INSTALL" "$install"
+          check workflow-checks "$WORKFLOWS" "$WORKFLOWS_SCOPE"
+          check codeql "$CODEQL" "$codeql"
+          exit "$fail"
+
   prune:
+    name: Drop the artifacts of this run
     needs: [cask, install, publish]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      actions: write
+      actions: write # delete the artifacts of this run
     steps:
       - name: Drop the artifacts of this run
         env:
