@@ -82,11 +82,11 @@ jobs:
           GNUPGHOME=$(mktemp -d)
           export GNUPGHOME
           gpg --batch --quiet --import "$RUNNER_TEMP/bobine.asc"
-          gpg --batch --status-fd 1 --verify "$RUNNER_TEMP/SHA256SUMS.asc" "$RUNNER_TEMP/SHA256SUMS" 2>/dev/null \
-            | grep -q "^\[GNUPG:\] VALIDSIG .* $RELEASE_KEY\$"
+          status=$(gpg --batch --status-fd 1 --verify "$RUNNER_TEMP/SHA256SUMS.asc" "$RUNNER_TEMP/SHA256SUMS" 2>/dev/null)
+          grep -q "^\[GNUPG:\] VALIDSIG .* $RELEASE_KEY\$" <<< "$status"
           python3 scripts/cask.py "$RUNNER_TEMP/SHA256SUMS" "$tag" > Casks/bobine.rb
           echo "version=${tag#V}" >> "$GITHUB_OUTPUT"
-          if git status --porcelain | grep -q .; then echo "change=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$(git status --porcelain)" ]; then echo "change=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cask
