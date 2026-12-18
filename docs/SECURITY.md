@@ -4,4 +4,4 @@ Do not report a vulnerability in a public issue. Use the [private report](https:
 
 The policy, scope (including this repository) and timelines are those of the main repository: [SECURITY.md](https://github.com/FantasmaGlad/Bobine/blob/main/docs/SECURITY.md) and [security.bobine.fit](https://security.bobine.fit).
 
-Each cask pins the SHA-256 digest from the release `SHA256SUMS`.
+Each cask pins the SHA-256 digest from the release `SHA256SUMS`, whose OpenPGP signature the update workflow verifies first.
