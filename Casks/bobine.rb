@@ -15,6 +15,8 @@ cask "bobine" do
     strategy :github_latest
   end
 
+  depends_on macos: ">= :big_sur"
+
   app "Bobine.app"
   binary "#{appdir}/Bobine.app/Contents/MacOS/BobineTray", target: "bobine"
 end

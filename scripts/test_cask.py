@@ -15,6 +15,9 @@ class CaskTests(unittest.TestCase):
         self.assertIn('url "https://github.com/FantasmaGlad/Bobine/releases"', text)
         self.assertNotIn("depends_on arch", text)
 
+    def test_macos_11_is_the_floor(self):
+        self.assertIn('depends_on macos: ">= :big_sur"', cask(SUMS, "V9.9.9"))
+
     def test_command_is_linked(self):
         self.assertIn('binary "#{appdir}/Bobine.app/Contents/MacOS/BobineTray", target: "bobine"', cask(SUMS, "V9.9.9"))
 
