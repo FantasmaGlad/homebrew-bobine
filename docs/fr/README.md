@@ -26,7 +26,7 @@
 
 <img src="https://raw.githubusercontent.com/FantasmaGlad/Bobine/main/Assets/Images/logo_bobine_icon.png" width="20" height="20" valign="middle" alt="Bobine"> **bobine** : `brew install --cask fantasmaglad/bobine/bobine`
 
-Prérequis : un Mac Apple Silicon ou Intel.
+Prérequis : macOS 11 ou plus récent, sur un Mac Apple Silicon ou Intel.
 
 Suit la dernière release Stable et lie la commande `bobine`.
 
