@@ -22,6 +22,12 @@
   <a href="https://github.com/FantasmaGlad/homebrew-bobine/actions/workflows/update.yml"><img src="https://github.com/FantasmaGlad/homebrew-bobine/actions/workflows/update.yml/badge.svg?branch=main" alt="Casks"></a>
 </p>
 
+## Ce que fait ce dépôt
+
+Ce dépôt installe Bobine sur macOS avec Homebrew.
+
+Une nouvelle version Stable est recherchée toutes les six heures. Ses sommes de contrôle signées sont vérifiées, puis la version est installée sur un Mac Apple Silicon et sur un Mac Intel avant d'être publiée ici.
+
 ## Installation
 
 <img src="https://raw.githubusercontent.com/FantasmaGlad/Bobine/main/Assets/Images/logo_bobine_icon.png" width="20" height="20" valign="middle" alt="Bobine"> **bobine** : `brew install --cask fantasmaglad/bobine/bobine`

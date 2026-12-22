@@ -22,6 +22,12 @@
   <a href="https://github.com/FantasmaGlad/homebrew-bobine/actions/workflows/update.yml"><img src="https://github.com/FantasmaGlad/homebrew-bobine/actions/workflows/update.yml/badge.svg?branch=main" alt="Casks"></a>
 </p>
 
+## What it does
+
+This tap installs Bobine on macOS with Homebrew.
+
+A new Stable release is looked for every six hours. Its signed checksums are verified, then the new version is installed on a Mac with Apple Silicon and on a Mac with Intel before it reaches the tap.
+
 ## Install
 
 <img src="https://raw.githubusercontent.com/FantasmaGlad/Bobine/main/Assets/Images/logo_bobine_icon.png" width="20" height="20" valign="middle" alt="Bobine"> **bobine**: `brew install --cask fantasmaglad/bobine/bobine`
