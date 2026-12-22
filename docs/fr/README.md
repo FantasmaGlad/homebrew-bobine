@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/FantasmaGlad/Bobine/main/Assets/Images/gitlab.svg" width="16" height="16" valign="middle" alt="GitLab">&nbsp;Copie de secours : <a href="https://gitlab.com/FantasmaGlad/homebrew-bobine">GitLab</a>
+  <img src="https://raw.githubusercontent.com/FantasmaGlad/Bobine/main/Assets/Images/gitea.svg" width="16" height="16" valign="middle" alt="Gitea">&nbsp;Copie de secours : <a href="https://gitea.com/FantasmaGlad/homebrew-bobine">Gitea</a>
 </p>
 
 <p align="center">
